@@ -2,7 +2,7 @@ import os
 import yaml
 
 from time import sleep
-from typing import Any, Iterable, Iterator, TypeVar
+from typing import Iterator, TypeVar
 
 import httpx
 from loguru import logger
