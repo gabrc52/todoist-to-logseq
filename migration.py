@@ -207,7 +207,7 @@ if __name__ == '__main__':
 
     # Write everything
     for project_id, project_name in projects.items():
-        print(f"Converting {project_name}")
+        logger.info(f"Converting {project_name}")
         # It appears Logseq uses `___` for the filename but `/` visually
         path = os.path.join(output_dir, f"{project_name.replace("/", "___")}.md")
         try:
@@ -215,7 +215,7 @@ if __name__ == '__main__':
         except httpx.HTTPStatusError as e:
             # Search results seem to imply ratelimiting works in 15-min bursts
             if e.response.status_code == 429:
-                print("Ratelimited! Waiting 15 minutes...")
+                logger.warning("Ratelimited! Waiting 15 minutes...")
                 sleep(15 * 60)
                 project_as_logseq = convert_project(project_id)
             else:
