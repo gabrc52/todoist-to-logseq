@@ -144,7 +144,7 @@ def convert_project(project_id: str) -> LogseqPage:
 
     # If there are no sections, put all tasks at the top level
     if set(tasks_by_section_id.keys()) == {None}:
-        return LogseqPage(convert_tasks(list(tasks)))
+        return LogseqPage(convert_tasks(tasks_by_section_id[None]))
 
     sections = expand_paginator(todoist.get_sections(project_id))
     sections_by_id = {section.id: section for section in sections}
