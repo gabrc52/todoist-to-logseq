@@ -136,13 +136,20 @@ def convert_task(task: Task) -> LogseqBullet:
             comment_text = f"{download_attachment(comment.attachment)}\n{comment_text}"
         more.append(LogseqBullet(comment_text))
 
+    # TODO: I didn't personally need it, but if you are reading you can contribute adding
+    #   SCHEDULED and DEADLINE based on task
+
     # Make the Logseq task
     converted_task = f"TODO {task.content}"
     if task.labels:
         labels_to_hashtags = " ".join(f"#{label}" for label in task.labels)
         converted_task += f" {labels_to_hashtags}"
 
-    converted_task += f"\n  created:: {format_timestamp(task.created_at)}"
+    created_str = format_timestamp(task.created_at)
+    updated_str = format_timestamp(task.updated_at)
+    converted_task += f"\n  created:: {created_str}"
+    if created_str != updated_str:
+        converted_task += f"\n  updated:: {updated_str}"
 
     # Collapse the sub bullet points so you have to click to see the content
     #   (This is to get the list of tasks as a birds eye view, simulating how Todoist
