@@ -222,4 +222,3 @@ if __name__ == '__main__':
                 raise
         with open(path, "w") as f:
             f.write(str(project_as_logseq))
-        break  # TODO: remove
