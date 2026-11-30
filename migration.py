@@ -7,7 +7,7 @@ from typing import Iterator, TypeVar
 import httpx
 from loguru import logger
 from todoist_api_python.api import TodoistAPI
-from todoist_api_python.models import ApiDate, Attachment, Task, Project
+from todoist_api_python.models import ApiDate, ApiDue, Attachment, Task, Project
 
 output_dir = "pages"
 attachment_dir = "assets"
@@ -102,6 +102,14 @@ def format_timestamp(date: ApiDate) -> str:
     return date.astimezone().strftime("[[%Y-%m-%d]] %H:%M")
 
 
+def format_due(date: ApiDue) -> str:
+    format = "<%Y-%m-%d %a>"
+    if hasattr(date, "astimezone"):
+        return date.astimezone().strftime(format)
+    else:
+        return date.strftime(format)
+
+
 def download_attachment(attachment: Attachment) -> str:
     """
     Download an attachment and convert to markdown
@@ -136,14 +144,16 @@ def convert_task(task: Task) -> LogseqBullet:
             comment_text = f"{download_attachment(comment.attachment)}\n{comment_text}"
         more.append(LogseqBullet(comment_text))
 
-    # TODO: I didn't personally need it, but if you are reading you can contribute adding
-    #   SCHEDULED and DEADLINE based on task
-
     # Make the Logseq task
     converted_task = f"TODO {task.content}"
     if task.labels:
         labels_to_hashtags = " ".join(f"#{label}" for label in task.labels)
         converted_task += f" {labels_to_hashtags}"
+
+    if task.due:
+        converted_task += f"\n  SCHEDULED: {format_due(task.due.date)}"
+    if task.deadline:
+        converted_task += f"\n  DEADLINE: {format_due(task.deadline.date)}"
 
     created_str = format_timestamp(task.created_at)
     updated_str = format_timestamp(task.updated_at)
