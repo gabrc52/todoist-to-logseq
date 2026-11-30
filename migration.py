@@ -7,20 +7,22 @@ from typing import Any, Iterable, Iterator, TypeVar
 import httpx
 from loguru import logger
 from todoist_api_python.api import TodoistAPI
-from todoist_api_python.models import ApiDate, Task, Project
+from todoist_api_python.models import ApiDate, Attachment, Task, Project
+
+output_dir = "pages"
+attachment_dir = "assets"
+if not os.path.exists(output_dir):
+    os.makedirs(output_dir)
+if not os.path.exists(attachment_dir):
+    os.makedirs(attachment_dir)
 
 T = TypeVar('T')
 
-def make_todoist_client():
-    with open("secrets.yaml", "r") as f:
-        secrets = yaml.safe_load(f)
-    
+with open("secrets.yaml", "r") as f:
+    secrets = yaml.safe_load(f)
     api_token = secrets["api_token"]
 
-    return TodoistAPI(api_token)
-
-
-todoist = make_todoist_client()
+todoist = TodoistAPI(api_token)
 
 
 def expand_paginator(paginator: Iterator[list[T]]) -> Iterator[T]:
@@ -100,6 +102,24 @@ def format_timestamp(date: ApiDate) -> str:
     return date.astimezone().strftime("[[%Y-%m-%d]] %H:%M")
 
 
+def download_attachment(attachment: Attachment) -> str:
+    """
+    Download an attachment and convert to markdown
+    """
+    # Assuming they follow this convention: https://files.todoist.com/user_upload/v2/1234567890/file.png
+    url = attachment.file_url
+    if url is None:
+        raise ValueError(f"unexpected file URL of None in {attachment}")
+    filename = f"{url.split("/")[-2]}_{attachment.file_name}"
+    # We can reuse Todoist's HTTP client, but it seems to still need explicit auth
+    response = todoist._client.get(url, follow_redirects=True, headers={
+        "Authorization": f"Bearer {api_token}"
+    })
+    with open(os.path.join(attachment_dir, filename), "wb") as f:
+        f.write(response.content)
+    return f"![{attachment.file_name}](assets/{filename})"
+
+
 def convert_task(task: Task) -> LogseqBullet:
     """
     Convert a task into a logseq bullet point
@@ -112,6 +132,8 @@ def convert_task(task: Task) -> LogseqBullet:
 
     for comment in expand_paginator(todoist.get_comments(task_id=task.id)):
         comment_text = f"{comment.content}\n  posted:: {format_timestamp(comment.posted_at)}"
+        if comment.attachment:
+            comment_text = f"{download_attachment(comment.attachment)}\n{comment_text}"
         more.append(LogseqBullet(comment_text))
 
     # Make the Logseq task
@@ -168,8 +190,6 @@ def convert_project(project_id: str) -> LogseqPage:
 
 if __name__ == '__main__':
     projects = convert_project_names()
-
-    output_dir = "output"
 
     # Make an index, for convenience
     project_index = LogseqPage(
