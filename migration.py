@@ -1,11 +1,13 @@
 import os
 import yaml
 
+from time import sleep
 from typing import Any, Iterable, Iterator, TypeVar
 
+import httpx
 from loguru import logger
 from todoist_api_python.api import TodoistAPI
-from todoist_api_python.models import Task, Project
+from todoist_api_python.models import ApiDate, Task, Project
 
 T = TypeVar('T')
 
@@ -94,6 +96,10 @@ def convert_project_names() ->  dict[str, str]:
     return names
 
 
+def format_timestamp(date: ApiDate) -> str:
+    return date.astimezone().strftime("[[%Y-%m-%d]] %H:%M")
+
+
 def convert_task(task: Task) -> LogseqBullet:
     """
     Convert a task into a logseq bullet point
@@ -105,13 +111,16 @@ def convert_task(task: Task) -> LogseqBullet:
         more.append(LogseqBullet(task.description))
 
     for comment in expand_paginator(todoist.get_comments(task_id=task.id)):
-        more.append(LogseqBullet(comment.content))
+        comment_text = f"{comment.content}\n  posted:: {format_timestamp(comment.posted_at)}"
+        more.append(LogseqBullet(comment_text))
 
     # Make the Logseq task
     converted_task = f"TODO {task.content}"
     if task.labels:
         labels_to_hashtags = " ".join(f"#{label}" for label in task.labels)
         converted_task += f" {labels_to_hashtags}"
+
+    converted_task += f"\n  created:: {format_timestamp(task.created_at)}"
 
     # Collapse the sub bullet points so you have to click to see the content
     #   (This is to get the list of tasks as a birds eye view, simulating how Todoist
@@ -162,12 +171,31 @@ def convert_project(project_id: str) -> LogseqPage:
 
 if __name__ == '__main__':
     projects = convert_project_names()
+
+    output_dir = "output"
+
+    # Make an index, for convenience
+    project_index = LogseqPage(
+        [LogseqBullet(f"[[{project_name}]]") for project_name in projects.values()]
+    )
+    with open(os.path.join(output_dir, "INDEX.md"), "w") as f:
+        f.write(str(project_index))
+
+    # Write everything
     for project_id, project_name in projects.items():
         print(f"Converting {project_name}")
-        # It appears Logseq uses `__` for the filename but `/` visually
-        # TODO: does this work?
-        path = os.path.join("output", f"{project_name.replace("/", "__")}.md")
-        project_as_logseq = convert_project(project_id)
+        # It appears Logseq uses `___` for the filename but `/` visually
+        path = os.path.join(output_dir, f"{project_name.replace("/", "___")}.md")
+        try:
+            project_as_logseq = convert_project(project_id)
+        except httpx.HTTPStatusError as e:
+            # Search results seem to imply ratelimiting works in 15-min bursts
+            if e.response.status_code == 429:
+                print("Ratelimited! Waiting 15 minutes...")
+                sleep(15 * 60)
+                project_as_logseq = convert_project(project_id)
+            else:
+                raise
         with open(path, "w") as f:
             f.write(str(project_as_logseq))
-    # TODO: maybe make an index?
+        break  # TODO: remove
