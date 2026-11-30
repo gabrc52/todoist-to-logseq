@@ -1,6 +1,7 @@
+import os
 import yaml
 
-from typing import Any, Iterator, TypeVar
+from typing import Any, Iterable, Iterator, TypeVar
 
 from loguru import logger
 from todoist_api_python.api import TodoistAPI
@@ -162,5 +163,11 @@ def convert_project(project_id: str) -> LogseqPage:
 if __name__ == '__main__':
     projects = convert_project_names()
     for project_id, project_name in projects.items():
-        print(convert_project(project_id))
-        break  # TODO: remove, testing just one project
+        print(f"Converting {project_name}")
+        # It appears Logseq uses `__` for the filename but `/` visually
+        # TODO: does this work?
+        path = os.path.join("output", f"{project_name.replace("/", "__")}.md")
+        project_as_logseq = convert_project(project_id)
+        with open(path, "w") as f:
+            f.write(str(project_as_logseq))
+    # TODO: maybe make an index?
