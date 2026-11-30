@@ -138,9 +138,6 @@ def convert_tasks(tasks: list[Task]) -> list[LogseqBullet]:
     return [convert_task(task) for task in tasks]
 
 
-# TODO: overall, deal with order (everything)
-
-
 def convert_project(project_id: str) -> LogseqPage:
     """
     Convert one project into a logseq list of bullet points
