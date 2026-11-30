@@ -132,7 +132,7 @@ def convert_task(task: Task) -> LogseqBullet:
 
     for comment in expand_paginator(todoist.get_comments(task_id=task.id)):
         comment_text = f"{comment.content}\n  posted:: {format_timestamp(comment.posted_at)}"
-        if comment.attachment:
+        if comment.attachment and comment.attachment.file_url:
             comment_text = f"{download_attachment(comment.attachment)}\n{comment_text}"
         more.append(LogseqBullet(comment_text))
 
