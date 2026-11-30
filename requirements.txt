@@ -1,0 +1,6 @@
+todoist-api-python
+pyyaml
+mypy
+types-PyYAML
+pydantic
+loguru
