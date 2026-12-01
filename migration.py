@@ -128,11 +128,13 @@ def download_attachment(attachment: Attachment) -> str:
     return f"![{attachment.file_name}](assets/{filename})"
 
 
-def convert_task(task: Task) -> LogseqBullet:
-    """
-    Convert a task into a logseq bullet point
-    """
-    # More info (description + comments)
+def convert_task(
+        task: Task,
+        tasks_by_id: dict[str, Task],
+        all_children: dict[str, list[str]],
+        is_top_level: bool = True,
+    ) -> LogseqBullet:
+    # More info (description + comments + subtasks)
     more: list[LogseqBullet] = []
 
     if task.description:
@@ -143,6 +145,13 @@ def convert_task(task: Task) -> LogseqBullet:
         if comment.attachment and comment.attachment.file_url:
             comment_text = f"{download_attachment(comment.attachment)}\n{comment_text}"
         more.append(LogseqBullet(comment_text))
+
+    children = all_children[task.id]
+    if children:
+        for child_id in children:
+            if child_id == task.id:
+                raise ValueError("Unexpected: task has itself as child", task)
+            more.append(convert_task(tasks_by_id[child_id], tasks_by_id, all_children, False))
 
     # Make the Logseq task
     converted_task = f"TODO "
@@ -159,16 +168,19 @@ def convert_task(task: Task) -> LogseqBullet:
     if task.deadline:
         converted_task += f"\n  DEADLINE: {format_due(task.deadline.date)}"
 
-    created_str = format_timestamp(task.created_at)
-    updated_str = format_timestamp(task.updated_at)
-    converted_task += f"\n  created:: {created_str}"
-    if created_str != updated_str:
-        converted_task += f"\n  updated:: {updated_str}"
+    # Add created and updated properties only on top-level tasks otherwise it's too cluttered
+    if is_top_level:
+        created_str = format_timestamp(task.created_at)
+        updated_str = format_timestamp(task.updated_at)
+        converted_task += f"\n  created:: {created_str}"
+        if created_str != updated_str:
+            converted_task += f"\n  updated:: {updated_str}"
 
     # Collapse the sub bullet points so you have to click to see the content
     #   (This is to get the list of tasks as a birds eye view, simulating how Todoist
     #   you have to click on the task to see it)
-    if more:
+    # But don't collapse if it's a task containing subtasks, so you can see the subtasks
+    if more and not children:
         converted_task += "\n  collapsed:: true"
 
     return LogseqBullet(converted_task, more)
@@ -178,7 +190,19 @@ def convert_tasks(tasks: list[Task]) -> list[LogseqBullet]:
     """
     Convert a list of tasks into a logseq list of bullet points
     """
-    return [convert_task(task) for task in tasks]
+    # To (recursively) be able to add subtasks, we need to compute and pass these
+    tasks_by_id: dict[str, Task] = {task.id: task for task in tasks}
+    children: dict[str, list[str]] = {}
+    for task in tasks:
+        children[task.id] = []
+    for task in tasks:
+        if task.parent_id is not None:
+            children[task.parent_id].append(task.id)
+
+    # Non-top-level tasks are already included at convert_task
+    top_level_tasks = [task for task in tasks if not task.parent_id]
+    
+    return [convert_task(task, tasks_by_id, children) for task in top_level_tasks]
 
 
 def convert_project(project_id: str) -> LogseqPage:

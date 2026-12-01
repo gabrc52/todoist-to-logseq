@@ -7,11 +7,12 @@ A quick script to migrate from [Todoist](https://www.todoist.com/) to [Logseq](h
 * Download all tasks in all projects
 * Download all attachments
 * Download projects with multiple sections by creating top-level bullets
-* Add all creation (and last update, if different) dates to the tasks as Logseq metadata
+* Add all creation (and last update, if different) dates to the tasks as Logseq block properties
 * Add scheduled and deadline dates
 * Include task descriptions and comments
     * To view them, click or shift+click on the bullet point for the task, as they are collapsed by default.
 * Todoist priority (1, 2, 3) to Logseq priority (A, B, C)
+* Show sub tasks as sub-bullets (and so on)
 
 ## Set up
 
