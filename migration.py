@@ -155,8 +155,8 @@ def convert_task(
 
     # Make the Logseq task
     converted_task = f"TODO "
-    if task.priority < 4:
-        priority_map = {1: 'A', 2: 'B', 3: 'C'}
+    if task.priority > 1:
+        priority_map = {2: 'C', 3: 'B', 4: 'A'}
         converted_task += f"[#{priority_map[task.priority]}] "
     converted_task += task.content
     if task.labels:
