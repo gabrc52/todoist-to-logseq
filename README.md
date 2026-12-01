@@ -11,6 +11,7 @@ A quick script to migrate from [Todoist](https://www.todoist.com/) to [Logseq](h
 * Add scheduled and deadline dates
 * Include task descriptions and comments
     * To view them, click or shift+click on the bullet point for the task, as they are collapsed by default.
+* Todoist priority (1, 2, 3) to Logseq priority (A, B, C)
 
 ## Set up
 

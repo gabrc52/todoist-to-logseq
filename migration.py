@@ -145,7 +145,11 @@ def convert_task(task: Task) -> LogseqBullet:
         more.append(LogseqBullet(comment_text))
 
     # Make the Logseq task
-    converted_task = f"TODO {task.content}"
+    converted_task = f"TODO "
+    if task.priority < 4:
+        priority_map = {1: 'A', 2: 'B', 3: 'C'}
+        converted_task += f"[#{priority_map[task.priority]}] "
+    converted_task += task.content
     if task.labels:
         labels_to_hashtags = " ".join(f"#{label}" for label in task.labels)
         converted_task += f" {labels_to_hashtags}"
